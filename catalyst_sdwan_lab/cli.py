@@ -12,7 +12,8 @@ from virl2_client import ClientConfig
 
 import catalyst_sdwan_lab
 
-from .tasks import add, backup, delete, deploy, restore, setup, sign
+from .tasks import add, backup, delete, deploy, restore, setup, show, sign
+from .tasks.utils import ORG_NAME, VALIDATOR_FQDN
 
 urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -113,7 +114,7 @@ def cli(
     logging.basicConfig(format="%(levelname)s - %(message)s")
     urllib3.disable_warnings(InsecureRequestWarning)
 
-    if ctx.invoked_subcommand == "sign":
+    if ctx.invoked_subcommand in ["show", "sign"]:
         return
 
     cml = cml if cml else click.prompt("CML IP address")
@@ -297,6 +298,119 @@ def cli_deploy(
         patty_used,
         retry,
         loglevel,
+    )
+
+
+@cli.command(
+    name="show",
+    short_help="Render control-plane configs and templates without touching CML.",
+    no_args_is_help=True,
+)
+@manager_options
+@gateway_mask_options
+@click.option(
+    "--dns",
+    metavar="<dns-server-ip>",
+    default="192.168.255.1",
+    help="Set custom DNS server for Internet/VPN0 transport. "
+    "Default is same as CML DNS",
+)
+@click.option(
+    "--ip_type",
+    metavar="<ip_type>",
+    type=click.Choice(["v4", "v6", "dual"]),
+    default="v4",
+    show_default=True,
+    help="IP type to use in rendered configs: v4, v6, or dual. Default is v4.",
+)
+@click.option(
+    "--org-name",
+    metavar="<org-name>",
+    default=ORG_NAME,
+    show_default=True,
+    help="Organization name to render into bootstrap configs.",
+)
+@click.option(
+    "--validator-fqdn",
+    metavar="<validator-fqdn>",
+    default=VALIDATOR_FQDN,
+    show_default=True,
+    help="vBond (validator) address to render into bootstrap configs.",
+)
+@click.option(
+    "--edge-mode",
+    metavar="<edge-mode>",
+    type=click.Choice(["none", "sdwan", "sdrouting"]),
+    default="sdwan",
+    show_default=True,
+    help="Include an example WAN Edge bootstrap: none, sdwan, or sdrouting.",
+)
+@click.option(
+    "--edge-num",
+    metavar="<edge-num>",
+    default="10",
+    show_default=True,
+    help="Edge number used in the SD-Routing example bootstrap.",
+)
+@click.option(
+    "--software-version",
+    metavar="<software-version>",
+    help="SD-WAN software version used to select the vManage template bundle.",
+)
+@click.option(
+    "--config-version",
+    metavar="<config-version>",
+    type=click.Choice(["1", "2"]),
+    default="2",
+    show_default=True,
+    help="Template bundle version when software version is not provided.",
+)
+@click.option(
+    "--output",
+    metavar="<output-dir>",
+    help="Write rendered files to this directory instead of stdout.",
+)
+@click.pass_context
+def cli_show(
+    ctx: click.Context,
+    manager: str,
+    mmask: str,
+    mgateway: str,
+    muser: str,
+    mpassword: str,
+    dns: str,
+    ip_type: str,
+    org_name: str,
+    validator_fqdn: str,
+    edge_mode: str,
+    edge_num: str,
+    software_version: str,
+    config_version: str,
+    output: str,
+) -> None:
+    if manager.startswith("pat:"):
+        exit("PATty style manager IP is not supported for show-only output.")
+    if not mmask:
+        mmask = click.prompt("SD-WAN Manager subnet mask (e.g. /24)")
+    if not mgateway:
+        mgateway = click.prompt("SD-WAN Manager gateway IP")
+
+    show.main(
+        manager,
+        mmask,
+        mgateway,
+        muser,
+        mpassword,
+        ip_type,
+        dns,
+        output,
+        org_name,
+        validator_fqdn,
+        edge_mode,
+        edge_num,
+        software_version,
+        int(config_version),
+        ctx.obj["LOGLEVEL"],
     )
 
 

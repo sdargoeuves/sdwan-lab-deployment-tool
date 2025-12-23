@@ -66,6 +66,14 @@ Notes:
 - The virtual environment is deactivated by typing 'deactivate' at the command prompt.
 - Before running Catalyst SD-WAN Lab Deployment Tool again, make sure to activate the virtual environment back again (source venv/bin/activate).
 
+### For local development
+
+If you are working locally and want to install from source code, clone the repository and run the following command from the repository root folder:
+
+    pip install -e .
+
+-e means “editable.” It installs a link to your local source so changes in the repo are picked up immediately, without reinstalling. Useful for local development!
+
 ## Usage
 
 Simmilar to [Sastre](https://github.com/CiscoDevNet/sastre), the command line is structured as a set of base parameters, the task specification followed by task-specific parameters:
@@ -83,6 +91,7 @@ Task indicates the operation to be performed. The following tasks are currently 
 - [Restore](#restore-task): Restore the Catalyst SD-WAN Lab from backup, onboard and confgure control components and create basic feature templates / configuration groups. If there are any WAN Edges, automatically onboard the WAN Edges back to the SD-WAN Manager using the configuration from the backup.
 - [Delete](#delete-task): Delete currently running lab from CML and remove all lab data.
 - [Sign](#sign-task): Sign Certificate Signing Request (CSR) using SD-WAN Lab Deployment Tool Root CA
+- [Show](#show-task): Render control-plane bootstrap configs and vManage template bundle without touching CML.
 
 Task-specific parameters are provided after the task argument.
 
@@ -108,6 +117,7 @@ Task-specific parameters are provided after the task argument.
       │ restore                 Restore Catalyst SD-WAN POD from backup.                                                                                                                           │
       │ setup                   Setup CML to use Catalyst SD-WAN Lab automation.                                                                                                           │
       │ sign                    Sign CSR using the SD-WAN Lab Deployment Tool Root CA.                                                                                                             │
+      │ show                    Render control-plane configs and templates without touching CML.                                                                                                   │
       ╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 Most of the parameters can also be provided via environment variables:
@@ -417,6 +427,33 @@ This task has several task-specific parameters.
 
        positional arguments:
          <csr_file>  Certificate Signing Request (CSR) File
+
+### Show Task
+
+This task renders the control-plane bootstrap configs (vManage/vSmart/vBond) and shows the
+vManage template bundle without connecting to CML. It is useful for containerlab or other
+non-CML environments where you want to see what needs to be configured.
+
+      sdwan-lab show -h
+
+       Usage: sdwan-lab show [OPTIONS]
+
+      ╭─ Options ────────────────────────────────────────────────────────────────────────────────────────────╮
+      │ --manager        <manager-ip>        SD-WAN Manager IP address                                        │
+      │ --muser          <manager-user>      SD-WAN Manager username                                          │
+      │ --mpassword      <manager-password>  SD-WAN Manager password                                          │
+      │ --mmask          <manager-mask>      SD-WAN Manager subnet mask (e.g. /24)                             │
+      │ --mgateway       <manager-gateway>   SD-WAN Manager gateway IP                                        │
+      │ --dns            <dns-server-ip>     DNS server for Internet/VPN0 transport                           │
+      │ --ip_type        <ip_type>           v4, v6, or dual (default: v4)                                    │
+      │ --org-name       <org-name>          Organization name for bootstrap configs                          │
+      │ --validator-fqdn <validator-fqdn>    vBond address for bootstrap configs                              │
+      │ --edge-mode      <edge-mode>         none, sdwan, or sdrouting (default: sdwan)                       │
+      │ --edge-num       <edge-num>          Edge number for SD-Routing example                               │
+      │ --software-version <software-version>  Select template bundle by software version                    │
+      │ --config-version <config-version>    Template bundle version when software is not provided (1 or 2)   │
+      │ --output         <output-dir>        Write rendered files to this directory                           │
+      ╰───────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
       ╭─ Options ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
       │ --help  -h    Show this message and exit.                                                                                                                                                  │
